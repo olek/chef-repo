@@ -241,3 +241,48 @@ file "/home/#{sudo_username}/bin/cpu-epp-set" do
   action :delete
 end
 
+# Fix two quirks in older driverless Kyocera ECOSYS PPDs (cups-filters 1.28)
+# that emit image/pwg-raster:
+#   1. Kyocera printers ignore NumCopies inside PWG Raster headers, printing
+#      only 1 copy unless CUPS duplicates pages in software (*cupsManualCopies).
+#   2. Monochrome models were erroneously marked *ColorDevice: True despite
+#      only supporting Gray/Monochrome ColorModel, cluttering print dialogs.
+# Native-PDF PPDs (which have no image/pwg-raster filter) are left untouched.
+service 'cups' do
+  action :nothing
+end
+
+patch_kyocera_pwg_ppd = lambda do |content|
+  return content unless content.match?(/Kyocera|ECOSYS/i) && content.include?('image/pwg-raster')
+
+  updated = content.dup
+  unless updated.match?(/^\*cupsManualCopies:/i)
+    inserted = updated.sub(/^(\*cupsVersion:.*)$/, "\\1\n*cupsManualCopies: True")
+    updated = inserted == updated ? "*cupsManualCopies: True\n#{updated}" : inserted
+  end
+  if updated.match?(/^\*ColorDevice:\s*True\b/i) && !updated.match?(/^\*ColorModel\s+(?:RGB|CMYK|Color)/i)
+    updated = updated.sub(/^(\*ColorDevice:\s*)True\b/i, '\1False')
+  end
+  updated
+end
+
+ruby_block 'fix Kyocera PWG Raster PPDs' do
+  block do
+    Dir.glob('/etc/cups/ppd/*.ppd').each do |ppd|
+      content = ::File.read(ppd, encoding: 'BINARY')
+      updated = patch_kyocera_pwg_ppd.call(content)
+      next if updated == content
+
+      ::File.write("/tmp/#{::File.basename(ppd)}.bak", content, mode: 'wb')
+      ::File.write(ppd, updated, mode: 'wb')
+    end
+  end
+  only_if do
+    Dir.glob('/etc/cups/ppd/*.ppd').any? do |ppd|
+      content = ::File.read(ppd, encoding: 'BINARY')
+      patch_kyocera_pwg_ppd.call(content) != content
+    end
+  end
+  notifies :restart, 'service[cups]', :delayed
+end
+

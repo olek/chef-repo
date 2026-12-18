@@ -13,8 +13,8 @@
       "mem_sleep_ac": "deep",
       "mem_sleep_bat": "deep",
       "battery_charge_thresholds": {
-        "start": 70,
-        "stop": 80
+        "start": 65,
+        "stop": 70
       }
     }
   }

@@ -5,6 +5,7 @@ run_list(
   'role[barebones]',
   'recipe[woodenbits::catnap]',
   'recipe[woodenbits::tlp]',
+  'recipe[woodenbits::printers]',
   'recipe[woodenbits::user-packages]',
   'recipe[woodenbits::dev]',
   'recipe[woodenbits::dev-salesforce]'

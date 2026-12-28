@@ -1,0 +1,11 @@
+# Started by /etc/udev/rules.d/99-webcam-profile.rules each time the Logitech
+# C920 connects (boot, replug, USB controller reset), since the camera forgets
+# its settings whenever it loses power.
+[Unit]
+Description=Apply webcam profile to Logitech C920
+
+[Service]
+Type=oneshot
+# Give the camera a moment to finish initializing after it appears.
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/local/bin/webcam-profile-load

@@ -7,6 +7,7 @@ run_list(
   'recipe[woodenbits::tlp]',
   'recipe[woodenbits::printers]',
   'recipe[woodenbits::user-packages]',
+  'recipe[woodenbits::webcam]',
   'recipe[woodenbits::dev]',
   'recipe[woodenbits::dev-salesforce]'
 )

@@ -1,0 +1,2 @@
+# Apply the webcam profile whenever the Logitech C920 video device appears.
+ACTION=="add", SUBSYSTEM=="video4linux", ATTR{index}=="0", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="082d", TAG+="systemd", ENV{SYSTEMD_WANTS}+="webcam-profile-load.service"

@@ -400,7 +400,7 @@ users.each do |user|
 
     %w(perf-watch-cmd cpu-epp-show cpu-max-freq-set turtlespeed lightspeed timed mpc-radio-init
         display-off term-color-test update-pocock-skills ydotool-init.sh ydotool-cleanup.sh zoom-install.sh
-        fix-scrolling.sh).each do |script|
+        fix-scrolling.sh webcam-profile-adjust).each do |script|
       template "#{home_dir}/shed/#{script}" do
         source "home/shed/#{script}.erb"
         mode '0700'

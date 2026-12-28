@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Applies the webcam profile (/etc/webcam/logitech-c920.gpfl: zoom, focus,
+# exposure, etc.) to the Logitech C920 without any UI. The camera forgets these
+# settings whenever it loses power (reboot, replug, USB controller reset), so
+# webcam-profile-load.service runs this automatically each time the camera
+# connects. Requires root: run manually with sudo. To adjust the settings, use
+# ~/shed/webcam-profile-adjust.
+
+readonly CAMERA_LINK_PATTERN='/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-video-index0'
+readonly PROFILE='/etc/webcam/logitech-c920.gpfl'
+
+require_root() {
+  if (( EUID != 0 )); then
+    echo "error: requires root (use sudo)" >&2
+    return 1
+  fi
+}
+
+# Prints the current /dev/videoN of the first connected C920.
+find_camera_device() {
+  local link
+  for link in $CAMERA_LINK_PATTERN; do
+    if [[ -e "$link" ]]; then
+      readlink -f "$link"
+      return 0
+    fi
+  done
+
+  echo "error: C920 not connected ($CAMERA_LINK_PATTERN)" >&2
+  return 1
+}
+
+main() {
+  require_root
+
+  local device
+  device="$(find_camera_device)"
+  readonly device
+
+  uvcdynctrl --device="$device" --load="$PROFILE"
+}
+
+main "$@"

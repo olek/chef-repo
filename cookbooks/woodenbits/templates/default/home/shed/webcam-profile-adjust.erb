@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Applies the webcam profile (/etc/webcam/logitech-c920.gpfl) to the Logitech
+# C920 and opens the guvcview control panel (no video preview) for adjusting the
+# camera's settings live. Changes take effect immediately but are lost on the
+# next reconnect, when webcam-profile-load.service reapplies the profile. To
+# keep them, use guvcview's "Save Profile" menu item to save to a file in your
+# home folder (the /etc copy is owned by Chef), then copy that file into
+# chef-repo as:
+#   cookbooks/woodenbits/files/default/system/etc/webcam-logitech-c920.gpfl
+#
+# Before copying, delete the "#Exposure Time, Absolute" line and the ID line
+# that follows it (ID{0x009a0902}). guvcview saves every control, but with Auto
+# Exposure on (the default) the camera rejects manual exposure time, so
+# webcam-profile-load would print a "Could not set control: 0x009a0902"
+# warning on every load. Keep the entry only if you switch Auto Exposure to
+# manual.
+
+readonly CAMERA_LINK_PATTERN='/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-video-index0'
+readonly PROFILE='/etc/webcam/logitech-c920.gpfl'
+
+# Prints the current /dev/videoN of the first connected C920.
+find_camera_device() {
+  local link
+  for link in $CAMERA_LINK_PATTERN; do
+    if [[ -e "$link" ]]; then
+      readlink -f "$link"
+      return 0
+    fi
+  done
+
+  echo "error: C920 not connected ($CAMERA_LINK_PATTERN)" >&2
+  return 1
+}
+
+main() {
+  local device
+  device="$(find_camera_device)"
+  readonly device
+  guvcview --device="$device" --profile="$PROFILE" --control_panel
+}
+
+main "$@"

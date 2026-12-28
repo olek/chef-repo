@@ -11,11 +11,6 @@ package 'xsel'
 package 'boxes'
 package 'tree'
 
-# webcam adjustments UI
-package 'guvcview'
-# webcam adjustments loader
-package 'uvcdynctrl'
-
 if node['woodenbits']['profile'] == 'personal'
   include_recipe 'woodenbits::photo-packages'
 

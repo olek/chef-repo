@@ -2,23 +2,41 @@
 set -euo pipefail
 
 # Applies the webcam profile (/etc/webcam/logitech-c920.gpfl) to the Logitech
-# C920 and opens the guvcview control panel (no video preview) for adjusting the
-# camera's settings live. Changes take effect immediately but are lost on the
-# next reconnect, when webcam-profile-load.service reapplies the profile. To
-# keep them, use guvcview's "Save Profile" menu item to save to a file in your
-# home folder (the /etc copy is owned by Chef), then copy that file into
-# chef-repo as:
+# C920 and opens the guvcview control panel for adjusting the camera's settings
+# live, without a video preview by default: another app using the camera (e.g.
+# Google Meet) serves as the preview.
+#
+# Usage: webcam-profile-adjust [--preview]
+#   --preview: also show guvcview's own video preview, flipped left to right
+#              like a mirror. Needs the camera to be free, so close other apps
+#              using it first. Only the preview is flipped, not the camera's
+#              output to other apps.
+#
+# guvcview has no command-line flag for mirroring, so --preview turns on the
+# Mirror bit of video_fx in guvcview's per-device config
+# (~/.config/guvcview2/videoN). Other video filters chosen in guvcview's menu
+# are kept.
+#
+# Changes take effect immediately but are lost on the next reconnect, when
+# webcam-profile-load.service reapplies the profile. To keep them, use
+# guvcview's "Save Profile" menu item to save to a file in your home folder (the
+# /etc copy is owned by Chef), then copy that file into chef-repo as:
 #   cookbooks/woodenbits/files/default/system/etc/webcam-logitech-c920.gpfl
 #
-# Before copying, delete the "#Exposure Time, Absolute" line and the ID line
-# that follows it (ID{0x009a0902}). guvcview saves every control, but with Auto
-# Exposure on (the default) the camera rejects manual exposure time, so
-# webcam-profile-load would print a "Could not set control: 0x009a0902"
-# warning on every load. Keep the entry only if you switch Auto Exposure to
-# manual.
+# Before copying, delete the entries for manual values that an automatic mode
+# overrides - each is a "#<name>" line plus the ID line that follows it:
+#   - "#Exposure Time, Absolute" (ID{0x009a0902}) while Auto Exposure is on
+#   - "#White Balance Temperature" (ID{0x0098091a}) while White Balance,
+#     Automatic is on
+# guvcview saves every control, but the camera rejects these while their
+# automatic mode is on, so webcam-profile-load would print a "Could not set
+# control" warning on every load. Keep an entry only if you turn its automatic
+# mode off.
 
 readonly CAMERA_LINK_PATTERN='/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_*-video-index0'
 readonly PROFILE='/etc/webcam/logitech-c920.gpfl'
+# REND_FX_YUV_MIRROR in guvcview's render library.
+readonly MIRROR_FX_BIT=0x1
 
 # Prints the current /dev/videoN of the first connected C920.
 find_camera_device() {
@@ -34,11 +52,57 @@ find_camera_device() {
   return 1
 }
 
+# Turns on the Mirror bit of video_fx in guvcview's config for $1.
+enable_preview_mirror() {
+  local device="$1"
+  local config="$HOME/.config/guvcview2/${device##*/}"
+
+  local fx=0
+  if [[ -f "$config" ]]; then
+    fx="$(sed -n 's/^video_fx=//p' "$config")"
+  fi
+  fx=$(( ${fx:-0} | MIRROR_FX_BIT ))
+  local line
+  line="$(printf 'video_fx=0x%x' "$fx")"
+
+  if [[ ! -f "$config" ]]; then
+    mkdir -p "${config%/*}"
+    echo "$line" >"$config"
+  elif grep -q '^video_fx=' "$config"; then
+    sed -i "s/^video_fx=.*/$line/" "$config"
+  else
+    echo "$line" >>"$config"
+  fi
+}
+
+print_usage() {
+  echo "Usage: webcam-profile-adjust [--preview]" >&2
+}
+
 main() {
+  local preview=false
+  case "${1:-}" in
+    '') ;;
+    --preview) preview=true ;;
+    *)
+      print_usage
+      return 1
+      ;;
+  esac
+  readonly preview
+
   local device
   device="$(find_camera_device)"
   readonly device
-  guvcview --device="$device" --profile="$PROFILE" --control_panel
+
+  local -a mode_args=(--control_panel)
+  if [[ "$preview" == true ]]; then
+    mode_args=()
+    enable_preview_mirror "$device"
+  fi
+  readonly mode_args
+
+  guvcview --device="$device" --profile="$PROFILE" "${mode_args[@]}"
 }
 
 main "$@"

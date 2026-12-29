@@ -23,6 +23,7 @@ cookbook_file '/etc/webcam/logitech-c920.gpfl' do
   owner 'root'
   group 'root'
   mode '0644'
+  notifies :run, 'execute[reload udev for webcam-profile]', :delayed
 end
 
 template '/usr/local/bin/webcam-profile-load' do
@@ -30,6 +31,7 @@ template '/usr/local/bin/webcam-profile-load' do
   owner 'root'
   group 'root'
   mode '0755'
+  notifies :run, 'execute[reload udev for webcam-profile]', :delayed
 end
 
 execute 'reload systemd for webcam-profile-load' do
@@ -43,9 +45,11 @@ template '/etc/systemd/system/webcam-profile-load.service' do
   group 'root'
   mode '0644'
   notifies :run, 'execute[reload systemd for webcam-profile-load]', :immediately
+  notifies :run, 'execute[reload udev for webcam-profile]', :delayed
 end
 
-# Re-announce existing video devices so a connected camera gets the profile now.
+# Re-announce existing video devices so a connected camera gets the current
+# profile, loader and rule now. Does nothing when the camera is unplugged.
 execute 'reload udev for webcam-profile' do
   command %Q(
     udevadm control --reload-rules

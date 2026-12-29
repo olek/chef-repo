@@ -6,11 +6,11 @@ ID{0x00980900};CHK{0:255:1:128}=VAL{120}
 #Contrast
 ID{0x00980901};CHK{0:255:1:128}=VAL{120}
 #Saturation
-ID{0x00980902};CHK{0:255:1:128}=VAL{95}
+ID{0x00980902};CHK{0:255:1:128}=VAL{90}
 #White Balance, Automatic
 ID{0x0098090c};CHK{0:1:1:1}=VAL{0}
 #Gain
-ID{0x00980913};CHK{0:255:1:0}=VAL{128}
+ID{0x00980913};CHK{0:255:1:0}=VAL{0}
 #Power Line Frequency
 ID{0x00980918};CHK{0:2:1:2}=VAL{2}
 #White Balance Temperature
@@ -32,7 +32,7 @@ ID{0x009a090a};CHK{0:250:5:0}=VAL{0}
 #Focus, Automatic Continuous
 ID{0x009a090c};CHK{0:1:1:1}=VAL{0}
 #Zoom, Absolute
-ID{0x009a090d};CHK{100:500:1:100}=VAL{107}
+ID{0x009a090d};CHK{100:500:1:100}=VAL{111}
 #LED1 Mode
 ID{0x0a046d05};CHK{0:3:1:0}=VAL{3}
 #LED1 Frequency

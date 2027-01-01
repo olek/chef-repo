@@ -1,0 +1,9 @@
+# Wake from suspend only by the power button (and lid): touching the touchpad or pressing
+# any built-in key must not wake the laptop. The power button is a separate ACPI device
+# (PNP0C0C) and keeps its wakeup; USB devices already default to wakeup disabled.
+#
+# Matched by driver, not by device name, so the rules hold across laptops: the built-in
+# keyboard and PS/2 touchpads hang off i8042 serio ports, while I2C touchpads (Synaptics,
+# ELAN etc) bind i2c_hid_acpi.
+ACTION=="add", SUBSYSTEM=="serio", DRIVERS=="i8042", ATTR{power/wakeup}="disabled"
+ACTION=="add", SUBSYSTEM=="i2c", DRIVER=="i2c_hid_acpi", ATTR{power/wakeup}="disabled"

@@ -102,9 +102,21 @@ template "/etc/udev/rules.d/61-mutter-primary-gpu.rules" do
   notifies :run, 'execute[reload udev]', :delayed
 end
 
+# Wake from suspend only by the power button, not by touchpad or keyboard. Only needed
+# where TLP enforces s2idle: in deep (S3) suspend the firmware already ignores those
+# devices, and hosts without TLP keep the default sleep and wakeup behaviour.
+tlp = node['woodenbits']['tlp']
+s2idle = tlp['enabled'] && [tlp['mem_sleep_ac'], tlp['mem_sleep_bat']].include?('s2idle')
 
+template "/etc/udev/rules.d/62-wakeup-power-button-only.rules" do
+  source "system/etc/udev/rules.d/62-wakeup-power-button-only.rules.erb"
+  mode 0644
+  owner 'root'
+  group 'root'
+  action s2idle ? :create : :delete
 
-
+  notifies :run, 'execute[reload udev]', :delayed
+end
 
 if node['woodenbits']['profile'] == 'personal'
   directory '/etc/pgl' do
